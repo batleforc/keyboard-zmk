@@ -1,0 +1,6 @@
+# keymap-drawer settings for the "Validate config" workflow.
+parse_config:
+  # FR_LT / FR_GT expand to raw HID usages that are unreadable once drawn.
+  raw_binding_map:
+    "&kp FR_LT": "<"
+    "&kp FR_GT": ">"

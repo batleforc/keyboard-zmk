@@ -1,0 +1,125 @@
+name: Validate config
+# Catches config mistakes the firmware build lets through:
+#  - Kconfig: an option from lily58.conf ignored on the left (central) half because its
+#    dependencies are not met (Zephyr only warns). Typos already fail, and are annotated too.
+#  - Keymap: lily58.keymap must still parse; a drawing of every layer is attached.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "config/**"
+      - "modules/**"
+      - "boards/**"
+      - "zephyr/**"
+      - "build.yaml"
+      - ".github/workflows/validate.yml"
+      - ".github/scripts/**"
+      - ".github/keymap-drawer.yaml"
+  pull_request:
+    paths:
+      - "config/**"
+      - "modules/**"
+      - "boards/**"
+      - "zephyr/**"
+      - "build.yaml"
+      - ".github/workflows/validate.yml"
+      - ".github/scripts/**"
+      - ".github/keymap-drawer.yaml"
+  workflow_dispatch:
+
+jobs:
+  kconfig:
+    name: Kconfig (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/zmkfirmware/zmk-build-arm:stable
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: left
+            role: central
+            shield: lily58_left nice_view_adapter nice_view
+            snippet: studio-rpc-usb-uart
+          - name: right
+            role: peripheral
+            shield: lily58_right nice_view_adapter nice_view
+            snippet: ""
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare west workspace
+        run: |
+          git config --global --add safe.directory '*'
+          mkdir -p .zmk-ws/config
+          cp config/west.yml .zmk-ws/config/
+
+      - name: Cache west modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            .zmk-ws/modules/
+            .zmk-ws/tools/
+            .zmk-ws/zephyr/
+            .zmk-ws/bootloader/
+            .zmk-ws/zmk/
+          key: west-${{ hashFiles('config/west.yml') }}
+
+      - name: West update
+        working-directory: .zmk-ws
+        run: |
+          west init -l config
+          west update --fetch-opt=--filter=tree:0
+          west zephyr-export
+
+      - name: Configure (Kconfig + devicetree, no compile)
+        id: configure
+        working-directory: .zmk-ws
+        env:
+          SHIELD: ${{ matrix.shield }}
+          SNIPPET: ${{ matrix.snippet }}
+        run: |
+          set +e
+          west build -p -s zmk/app -d build -b nice_nano_v2 ${SNIPPET:+-S "$SNIPPET"} --cmake-only -- \
+            -DSHIELD="$SHIELD" -DZMK_CONFIG="$GITHUB_WORKSPACE/config" -DZMK_EXTRA_MODULES="$GITHUB_WORKSPACE" \
+            > kconfig.log 2>&1
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Check for ignored options
+        run: >
+          python3 .github/scripts/check_kconfig.py --log .zmk-ws/kconfig.log
+          --conf config/lily58.conf --role ${{ matrix.role }} --name ${{ matrix.name }}
+
+      - name: Fail if the configuration step failed
+        if: steps.configure.outputs.status != '0'
+        run: |
+          tail -n 80 .zmk-ws/kconfig.log
+          exit 1
+
+  keymap:
+    name: Keymap drawing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install keymap-drawer
+        run: pip install keymap-drawer==0.23.0
+      - name: Parse keymap
+        run: keymap -c .github/keymap-drawer.yaml parse -c 12 -z config/lily58.keymap > lily58.yaml
+      - name: Draw keymap
+        run: keymap -c .github/keymap-drawer.yaml draw lily58.yaml > lily58.svg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keymap-drawing
+          path: |
+            lily58.yaml
+            lily58.svg
+      - name: Summary
+        run: |
+          {
+            echo "### Keymap"
+            echo "Parsed OK. Drawing of every layer: artifact **keymap-drawing** (lily58.svg)."
+            echo "Legends are the keymap's US keycodes; \`splitkb-status keymap show\` renders AZERTY legends."
+          } >> "$GITHUB_STEP_SUMMARY"
