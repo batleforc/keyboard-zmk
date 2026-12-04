@@ -10,6 +10,7 @@ Status tools for **ZMK split keyboards** over Bluetooth LE on Linux:
 - **Guided flashing** of both halves from GitHub Actions or a local build
 
 Started as a Rust rewrite of [mh4x0f/zmkBATx](https://github.com/mh4x0f/zmkBATx) (Qt/C++).
+Lives in this keyboard's zmk-config repo (`tools/splitkb-status`); build it from this directory.
 
 ## Requirements
 
@@ -117,7 +118,7 @@ firmware_local_dir = "/path/to/zmk-config/.zmk/out"
 - **Battery**: ZMK exposes several *Battery Level* characteristics (0x2A19) in Battery services
   (0x180F). The central's has no *User Description* (0x2901); each peripheral's has one
   ("Peripheral 0"). A level of 0 is shown as unknown.
-- **Layer**: the `host_status` ZMK module (in the zmk-config repo, `modules/host_status`) adds service
+- **Layer**: the `host_status` ZMK module (in this repo: `../../modules/host_status`) adds service
   `7a4e0001-d5c3-4b6a-9f27-3c1e8b5d2a10`, characteristic `7a4e0002-…` (read + notify):
   `[version=1, highest layer index, active mask u32 LE, flags, layer name UTF-8…]`.
   Flags bit7 = Caps Word unknown (always set on ZMK v0.3).
