@@ -21,16 +21,10 @@ pub struct BindingLabel {
 
 impl BindingLabel {
     fn main(s: impl Into<String>) -> Self {
-        BindingLabel {
-            main: s.into(),
-            sub: None,
-        }
+        BindingLabel { main: s.into(), sub: None }
     }
     fn with_sub(main: impl Into<String>, sub: impl Into<String>) -> Self {
-        BindingLabel {
-            main: main.into(),
-            sub: Some(sub.into()),
-        }
+        BindingLabel { main: main.into(), sub: Some(sub.into()) }
     }
 
     /// One-line form: `main` or `main/sub`.
@@ -55,30 +49,22 @@ pub enum Kind {
 
 pub fn kind(behavior: &str) -> Kind {
     match normalize(behavior).as_str() {
-        "keypress" | "modtap" | "stickykey" | "keytoggle" | "graveescape" | "keyrepeat"
-        | "capsword" => Kind::Key,
+        "keypress" | "modtap" | "stickykey" | "keytoggle" | "graveescape" | "keyrepeat" | "capsword" => Kind::Key,
         "momentarylayer" | "layertap" | "tolayer" | "togglelayer" | "stickylayer" => Kind::Layer,
         "transparent" => Kind::Transparent,
         "none" => Kind::None,
-        "bluetooth" | "outputselection" | "bootloader" | "reset" | "externalpower"
-        | "studiounlock" | "underglow" | "backlight" => Kind::System,
+        "bluetooth" | "outputselection" | "bootloader" | "reset" | "externalpower" | "studiounlock" | "underglow"
+        | "backlight" => Kind::System,
         _ => Kind::Other,
     }
 }
 
 fn normalize(name: &str) -> String {
-    name.chars()
-        .filter(|c| c.is_ascii_alphanumeric())
-        .map(|c| c.to_ascii_lowercase())
-        .collect()
+    name.chars().filter(|c| c.is_ascii_alphanumeric()).map(|c| c.to_ascii_lowercase()).collect()
 }
 
 fn layer_name(id: u32, layers: &[(u32, String)]) -> String {
-    layers
-        .iter()
-        .find(|(lid, _)| *lid == id)
-        .map(|(_, n)| n.clone())
-        .unwrap_or_else(|| format!("L{id}"))
+    layers.iter().find(|(lid, _)| *lid == id).map(|(_, n)| n.clone()).unwrap_or_else(|| format!("L{id}"))
 }
 
 fn bt_label(p1: u32, p2: u32) -> String {
@@ -113,13 +99,7 @@ fn ext_power_label(p1: u32) -> String {
 
 /// Decode a binding into a label for the given legend.
 /// `layers` maps layer ids to names.
-pub fn label(
-    behavior: &str,
-    p1: u32,
-    p2: u32,
-    layers: &[(u32, String)],
-    legend: Legend,
-) -> BindingLabel {
+pub fn label(behavior: &str, p1: u32, p2: u32, layers: &[(u32, String)], legend: Legend) -> BindingLabel {
     let key = |v| usage_label(v, legend);
     match normalize(behavior).as_str() {
         "keypress" => BindingLabel::main(key(p1)),
@@ -156,16 +136,8 @@ pub fn label(
 }
 
 /// Labels for both legends: `(us, fr)`.
-pub fn both(
-    behavior: &str,
-    p1: u32,
-    p2: u32,
-    layers: &[(u32, String)],
-) -> (BindingLabel, BindingLabel) {
-    (
-        label(behavior, p1, p2, layers, Legend::Us),
-        label(behavior, p1, p2, layers, Legend::Fr),
-    )
+pub fn both(behavior: &str, p1: u32, p2: u32, layers: &[(u32, String)]) -> (BindingLabel, BindingLabel) {
+    (label(behavior, p1, p2, layers, Legend::Us), label(behavior, p1, p2, layers, Legend::Fr))
 }
 
 #[cfg(test)]
@@ -243,10 +215,7 @@ mod tests {
     fn layers_use_ids() {
         assert_eq!(us("Momentary Layer", 1, 0), "MO Lower");
         let reordered = vec![(2, "Raise".into()), (0, "Base".into())];
-        assert_eq!(
-            label("To Layer", 2, 0, &reordered, Legend::Us).text(),
-            "TO Raise"
-        );
+        assert_eq!(label("To Layer", 2, 0, &reordered, Legend::Us).text(), "TO Raise");
         assert_eq!(us("Toggle Layer", 7, 0), "TG L7");
         assert_eq!(us("Sticky Layer", 2, 0), "SL Raise");
         assert_eq!(fr("Layer-Tap", 1, kb(0x2C)), "Space/Lower");

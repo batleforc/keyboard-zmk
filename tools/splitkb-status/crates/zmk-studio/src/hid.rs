@@ -31,11 +31,7 @@ pub struct Usage {
 impl Usage {
     pub fn decode(v: u32) -> Self {
         let page = ((v >> 16) & 0xFF) as u8;
-        Usage {
-            mods: (v >> 24) as u8,
-            page: if page == 0 { PAGE_KEYBOARD } else { page },
-            id: (v & 0xFFFF) as u16,
-        }
+        Usage { mods: (v >> 24) as u8, page: if page == 0 { PAGE_KEYBOARD } else { page }, id: (v & 0xFFFF) as u16 }
     }
 }
 
@@ -43,8 +39,8 @@ impl Usage {
 /// shifted US character when the key has one.
 fn keyboard_us(id: u16) -> Option<(&'static str, Option<&'static str>)> {
     const LETTERS: [&str; 26] = [
-        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R",
-        "S", "T", "U", "V", "W", "X", "Y", "Z",
+        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V",
+        "W", "X", "Y", "Z",
     ];
     const DIGITS: [(&str, &str); 10] = [
         ("1", "!"),
@@ -58,15 +54,9 @@ fn keyboard_us(id: u16) -> Option<(&'static str, Option<&'static str>)> {
         ("9", "("),
         ("0", ")"),
     ];
-    const F13_24: [&str; 12] = [
-        "F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F23", "F24",
-    ];
-    const F1_12: [&str; 12] = [
-        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
-    ];
-    const KP1_9: [&str; 9] = [
-        "KP1", "KP2", "KP3", "KP4", "KP5", "KP6", "KP7", "KP8", "KP9",
-    ];
+    const F13_24: [&str; 12] = ["F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F23", "F24"];
+    const F1_12: [&str; 12] = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"];
+    const KP1_9: [&str; 9] = ["KP1", "KP2", "KP3", "KP4", "KP5", "KP6", "KP7", "KP8", "KP9"];
     let r = match id {
         0x04..=0x1D => (LETTERS[(id - 0x04) as usize], None),
         0x1E..=0x27 => {
@@ -215,15 +205,8 @@ const SHIFTS: u8 = MOD_LSFT | MOD_RSFT;
 
 fn fr_lookup(mods: u8, id: u16) -> Option<&'static str> {
     // Treat right shift like left shift, the header only uses LS().
-    let norm = if mods & MOD_RSFT != 0 {
-        (mods & !MOD_RSFT) | MOD_LSFT
-    } else {
-        mods
-    };
-    FR_KEYS
-        .iter()
-        .find(|(_, m, u, _)| *m == norm && *u == id)
-        .map(|(c, ..)| *c)
+    let norm = if mods & MOD_RSFT != 0 { (mods & !MOD_RSFT) | MOD_LSFT } else { mods };
+    FR_KEYS.iter().find(|(_, m, u, _)| *m == norm && *u == id).map(|(c, ..)| *c)
 }
 
 fn upper_if_letter(s: &str) -> String {
@@ -270,9 +253,7 @@ pub fn usage_label(v: u32, legend: Legend) -> String {
     match u.page {
         PAGE_KEYBOARD => keyboard_label(u.mods, u.id, legend),
         PAGE_CONSUMER => {
-            let base = consumer_name(u.id)
-                .map(str::to_string)
-                .unwrap_or_else(|| format!("C_0x{:03X}", u.id));
+            let base = consumer_name(u.id).map(str::to_string).unwrap_or_else(|| format!("C_0x{:03X}", u.id));
             wrap_mods(u.mods, base)
         }
         p => wrap_mods(u.mods, format!("0x{p:02X}:0x{:04X}", u.id)),
@@ -284,9 +265,7 @@ pub fn usage_label(v: u32, legend: Legend) -> String {
 pub fn hold_mod_label(v: u32, legend: Legend) -> String {
     let u = Usage::decode(v);
     if u.page == PAGE_KEYBOARD && (0xE0..=0xE7).contains(&u.id) {
-        let names = [
-            "Ctrl", "Shift", "Alt", "Gui", "RCtrl", "RShift", "RAlt", "RGui",
-        ];
+        let names = ["Ctrl", "Shift", "Alt", "Gui", "RCtrl", "RShift", "RAlt", "RGui"];
         if u.mods == 0 {
             return names[(u.id - 0xE0) as usize].to_string();
         }

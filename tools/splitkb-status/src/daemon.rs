@@ -131,7 +131,12 @@ pub async fn run(with_tray: bool) -> Result<()> {
                 Ok(reading) => {
                     log::info!(
                         "{addr}: {}{}",
-                        reading.batteries.iter().map(|b| format!("{}={}%", b.label, b.level)).collect::<Vec<_>>().join(", "),
+                        reading
+                            .batteries
+                            .iter()
+                            .map(|b| format!("{}={}%", b.label, b.level))
+                            .collect::<Vec<_>>()
+                            .join(", "),
                         reading.layer.as_ref().map_or(String::new(), |l| format!(", layer {}", l.index)),
                     );
                     state.status = Status::Connected;

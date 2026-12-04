@@ -107,10 +107,8 @@ impl History {
 
 fn estimate(points: &[Point], now: u64, current: u8) -> Option<f64> {
     // Start of the current discharge cycle: after the last significant rise.
-    let start = points
-        .windows(2)
-        .rposition(|w| w[1].level as i16 - w[0].level as i16 >= CHARGE_JUMP)
-        .map_or(0, |i| i + 1);
+    let start =
+        points.windows(2).rposition(|w| w[1].level as i16 - w[0].level as i16 >= CHARGE_JUMP).map_or(0, |i| i + 1);
     let mut cycle: Vec<Point> = points[start..].to_vec();
     cycle.push(Point { t: now, level: current });
 

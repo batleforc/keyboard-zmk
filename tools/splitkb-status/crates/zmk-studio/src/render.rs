@@ -28,11 +28,7 @@ fn rows(keys: &[KeyGeometry], n: usize) -> Vec<Vec<usize>> {
     let mut rows: Vec<Vec<usize>> = Vec::new();
     if keys.len() < n {
         // No (or incomplete) geometry: 12 keys per row.
-        return (0..n)
-            .collect::<Vec<_>>()
-            .chunks(12)
-            .map(<[usize]>::to_vec)
-            .collect();
+        return (0..n).collect::<Vec<_>>().chunks(12).map(<[usize]>::to_vec).collect();
     }
     for i in 0..n {
         let new_row = match rows.last().and_then(|r| r.last()) {
@@ -50,29 +46,17 @@ fn rows(keys: &[KeyGeometry], n: usize) -> Vec<Vec<usize>> {
 
 /// Readable terminal view, one grid per layer.
 pub fn render_text(snap: &KeymapSnapshot, legend: Legend) -> String {
-    let n = snap
-        .layers
-        .iter()
-        .map(|l| l.bindings.len())
-        .max()
-        .unwrap_or(0);
+    let n = snap.layers.iter().map(|l| l.bindings.len()).max().unwrap_or(0);
     let rows = rows(&snap.keys, n);
     let have_geom = snap.keys.len() >= n;
 
     // Grid column (in whole key units) of each key position.
     let col_of = |i: usize, pos_in_row: usize| -> usize {
-        if have_geom {
-            ((snap.keys[i].x.max(0) as f64) / 100.0).round() as usize
-        } else {
-            pos_in_row
-        }
+        if have_geom { ((snap.keys[i].x.max(0) as f64) / 100.0).round() as usize } else { pos_in_row }
     };
     let ncols = (0..n)
         .map(|i| {
-            let pos = rows
-                .iter()
-                .find_map(|r| r.iter().position(|&k| k == i))
-                .unwrap_or(0);
+            let pos = rows.iter().find_map(|r| r.iter().position(|&k| k == i)).unwrap_or(0);
             col_of(i, pos) + 1
         })
         .max()
@@ -99,11 +83,7 @@ pub fn render_text(snap: &KeymapSnapshot, legend: Legend) -> String {
         "{} — layout \"{}\"{}",
         snap.device_name,
         snap.layout_name,
-        if legend == Legend::Fr {
-            " (AZERTY legends)"
-        } else {
-            ""
-        }
+        if legend == Legend::Fr { " (AZERTY legends)" } else { "" }
     );
     for (li, layer) in snap.layers.iter().enumerate() {
         let _ = writeln!(out, "\n== Layer {li}: {} (id {}) ==", layer.name, layer.id);
@@ -180,15 +160,7 @@ fn rotate(px: f64, py: f64, cx: f64, cy: f64, deg: f64) -> (f64, f64) {
 /// Fallback geometry when the snapshot has no physical layout.
 fn grid_geometry(n: usize) -> Vec<KeyGeometry> {
     (0..n)
-        .map(|i| KeyGeometry {
-            x: (i % 12) as i32 * 100,
-            y: (i / 12) as i32 * 100,
-            w: 100,
-            h: 100,
-            r: 0,
-            rx: 0,
-            ry: 0,
-        })
+        .map(|i| KeyGeometry { x: (i % 12) as i32 * 100, y: (i / 12) as i32 * 100, w: 100, h: 100, r: 0, rx: 0, ry: 0 })
         .collect()
 }
 
@@ -201,28 +173,14 @@ fn font_size(text: &str, width_px: f64, base: f64) -> f64 {
 /// Self-contained HTML page: one SVG per layer drawn from the physical
 /// layout, light and dark themes, no external resources.
 pub fn render_html(snap: &KeymapSnapshot, legend: Legend) -> String {
-    let n = snap
-        .layers
-        .iter()
-        .map(|l| l.bindings.len())
-        .max()
-        .unwrap_or(0);
-    let keys = if snap.keys.len() >= n {
-        snap.keys.clone()
-    } else {
-        grid_geometry(n)
-    };
+    let n = snap.layers.iter().map(|l| l.bindings.len()).max().unwrap_or(0);
+    let keys = if snap.keys.len() >= n { snap.keys.clone() } else { grid_geometry(n) };
     let s = U / 100.0;
 
     // Bounding box of all (rotated) keys, in px.
     let (mut minx, mut miny, mut maxx, mut maxy) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
     for k in keys.iter().take(n) {
-        let (x, y, w, h) = (
-            k.x as f64 * s,
-            k.y as f64 * s,
-            k.w as f64 * s,
-            k.h as f64 * s,
-        );
+        let (x, y, w, h) = (k.x as f64 * s, k.y as f64 * s, k.w as f64 * s, k.h as f64 * s);
         let (cx, cy) = (k.rx as f64 * s, k.ry as f64 * s);
         for (px, py) in [(x, y), (x + w, y), (x, y + h), (x + w, y + h)] {
             let (qx, qy) = rotate(px, py, cx, cy, k.r as f64 / 100.0);
@@ -389,35 +347,15 @@ mod tests {
         let names = vec![(0, "Base".to_string()), (1, "Fn".to_string())];
         let bind = |behavior: &str, p1: u32| {
             let (label_us, label_fr) = crate::labels::both(behavior, p1, 0, &names);
-            Binding {
-                behavior_id: 0,
-                behavior: behavior.into(),
-                param1: p1,
-                param2: 0,
-                label_us,
-                label_fr,
-            }
+            Binding { behavior_id: 0, behavior: behavior.into(), param1: p1, param2: 0, label_us, label_fr }
         };
-        let key = |x, y, r| KeyGeometry {
-            x,
-            y,
-            w: 100,
-            h: 100,
-            r,
-            rx: x,
-            ry: y,
-        };
+        let key = |x, y, r| KeyGeometry { x, y, w: 100, h: 100, r, rx: x, ry: y };
         KeymapSnapshot {
             device_name: "Test <kbd>".into(),
             serial_number: String::new(),
             unlocked: true,
             layout_name: "Default".into(),
-            keys: vec![
-                key(0, 0, 0),
-                key(100, 0, 0),
-                key(400, 0, 0),
-                key(50, 100, 1500),
-            ],
+            keys: vec![key(0, 0, 0), key(100, 0, 0), key(400, 0, 0), key(50, 100, 1500)],
             layers: vec![Layer {
                 id: 0,
                 name: "Base".into(),

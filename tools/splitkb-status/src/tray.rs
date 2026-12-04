@@ -75,10 +75,8 @@ impl ksni::Tray for ZmkTray {
             label: format!("{} [{}]{}", d.name, d.address, if d.connected { "" } else { " (disconnected)" }),
             ..Default::default()
         }));
-        let selected = self
-            .configured
-            .and_then(|a| self.devices.iter().position(|d| d.address == a))
-            .map_or(0, |i| i + 1);
+        let selected =
+            self.configured.and_then(|a| self.devices.iter().position(|d| d.address == a)).map_or(0, |i| i + 1);
         items.push(
             SubMenu {
                 label: "Device".into(),

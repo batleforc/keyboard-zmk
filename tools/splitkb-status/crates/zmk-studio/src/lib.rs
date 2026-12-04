@@ -38,9 +38,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-pub use client::{
-    BLE_PACING, RPC_CHRC_UUID, SERVICE_UUID, StudioClient, ZMK_USB_PID, ZMK_USB_VID, find_usb_ports,
-};
+pub use client::{BLE_PACING, RPC_CHRC_UUID, SERVICE_UUID, StudioClient, ZMK_USB_PID, ZMK_USB_VID, find_usb_ports};
 pub use labels::BindingLabel;
 pub use render::{render_html, render_text};
 
@@ -125,8 +123,7 @@ impl KeymapSnapshot {
     /// Recompute every binding label from the raw behavior/params (e.g. after
     /// loading a snapshot produced by an older version of this crate).
     pub fn relabel(&mut self) {
-        let names: Vec<(u32, String)> =
-            self.layers.iter().map(|l| (l.id, l.name.clone())).collect();
+        let names: Vec<(u32, String)> = self.layers.iter().map(|l| (l.id, l.name.clone())).collect();
         for layer in &mut self.layers {
             for b in &mut layer.bindings {
                 let (us, fr) = labels::both(&b.behavior, b.param1, b.param2, &names);
