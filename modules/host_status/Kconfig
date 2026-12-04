@@ -1,0 +1,10 @@
+config ZMK_HOST_STATUS
+    bool "Publish the active layer to the host over a custom BLE GATT service"
+    depends on ZMK_BLE
+    depends on !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
+    default y if ZMK_SPLIT_ROLE_CENTRAL
+    help
+      Exposes service 7a4e0001-d5c3-4b6a-9f27-3c1e8b5d2a10 with a read + notify
+      characteristic 7a4e0002-d5c3-4b6a-9f27-3c1e8b5d2a10 carrying the active
+      layer state. Only meaningful on the half connected to the host (the split
+      central), so it is enabled by default there only.

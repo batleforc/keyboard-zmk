@@ -1,5 +1,24 @@
 name: Build ZMK firmware
-on: [push, pull_request, workflow_dispatch]
+on:
+  # Only rebuild when something that ends up in the firmware changes
+  # (not for tools/splitkb-status or docs).
+  push:
+    paths:
+      - "config/**"
+      - "modules/**"
+      - "boards/**"
+      - "zephyr/**"
+      - "build.yaml"
+      - ".github/workflows/build.yml"
+  pull_request:
+    paths:
+      - "config/**"
+      - "modules/**"
+      - "boards/**"
+      - "zephyr/**"
+      - "build.yaml"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
 
 jobs:
   build:
