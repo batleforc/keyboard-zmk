@@ -1,22 +1,57 @@
 version: "3"
 
+vars:
+  REPO: batleforc/keyboard-zmk
+  FW_DIR: weebokey-firmware
+  # Mount point of the nice!nano bootloader drive (double-tap reset to enter it)
+  NICENANO:
+    sh: echo "${NICENANO:-/run/media/$USER/NICENANO}"
+  LEFT_UF2: "lily58_left nice_view_adapter nice_view-nice_nano_v2-zmk.uf2"
+  RIGHT_UF2: "lily58_right nice_view_adapter nice_view-nice_nano_v2-zmk.uf2"
+  RESET_UF2: "settings_reset-nice_nano_v2-zmk.uf2"
+
 tasks:
+  build:
+    desc: "Trigger a firmware build on GitHub Actions and wait for it"
+    cmds:
+      - gh workflow run build.yml -R {{.REPO}} --ref main
+      - sleep 5
+      - gh run watch -R {{.REPO}} --exit-status $(gh run list -R {{.REPO}} -w build.yml -L 1 --json databaseId -q '.[0].databaseId')
+
   dl-last-firmware:
-    desc: "Download the latest firmware for WeeboKey"
-    vars:
-      GITHUB_TOKEN:
-        sh: gh auth token
-    # Download the latest firmware for WeeboKey from the github actions
+    desc: "Download the firmware of the latest successful build on main"
     cmds:
-      - rm -rf weebokey-firmware
-      - 'curl -s https://api.github.com/repos/batleforc/keyboard-zmk/actions/workflows/build.yml/runs | jq -r ''.workflow_runs[0].artifacts_url'' | xargs curl -s | jq -r ''.artifacts[] | select(.name=="firmware") | .archive_download_url'' | xargs curl -L -o weebokey-firmware.zip -H "Authorization: Bearer {{.GITHUB_TOKEN}}"'
-      - "unzip -o weebokey-firmware.zip -d weebokey-firmware"
-      - "rm weebokey-firmware.zip"
+      - rm -rf {{.FW_DIR}}
+      - |
+        RUN_ID=$(gh run list -R {{.REPO}} -w build.yml -b main -s success -L 1 --json databaseId -q '.[0].databaseId')
+        test -n "$RUN_ID" || { echo "No successful build found, run 'task build' first"; exit 1; }
+        gh run download "$RUN_ID" -R {{.REPO}} -n firmware -D {{.FW_DIR}}
+      - ls -1 {{.FW_DIR}}
+
+  _flash:
+    internal: true
+    preconditions:
+      - sh: test -d "{{.NICENANO}}"
+        msg: "{{.NICENANO}} not mounted: double-tap reset on the half to flash"
+      - sh: test -f "{{.FW_DIR}}/{{.FILE}}"
+        msg: "{{.FW_DIR}}/{{.FILE}} missing: run 'task dl-last-firmware' first"
+    cmds:
+      - cp "{{.FW_DIR}}/{{.FILE}}" "{{.NICENANO}}/"
+
   cp-left:
-    desc: "Copy the left firmware to the Lily58 build folder"
+    desc: "Flash the left half (central)"
     cmds:
-      - "cp weebokey-firmware/lily58_left\ nice_view_adapter\ nice_view-nice_nano_v2-zmk.uf2 /run/media/max/NICENANO/"
+      - task: _flash
+        vars: { FILE: "{{.LEFT_UF2}}" }
+
   cp-right:
-    desc: "Copy the right firmware to the Lily58 build folder"
+    desc: "Flash the right half (peripheral)"
     cmds:
-      - "cp weebokey-firmware/lily58_right\ nice_view_adapter\ nice_view-nice_nano_v2-zmk.uf2 /run/media/max/NICENANO/"
+      - task: _flash
+        vars: { FILE: "{{.RIGHT_UF2}}" }
+
+  cp-reset:
+    desc: "Flash settings_reset (do it on both halves, then reflash left/right)"
+    cmds:
+      - task: _flash
+        vars: { FILE: "{{.RESET_UF2}}" }
