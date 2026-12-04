@@ -46,7 +46,7 @@ jobs:
             shield: lily58_right nice_view_adapter nice_view
             snippet: ""
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Prepare west workspace
         run: |
@@ -100,7 +100,7 @@ jobs:
     name: Keymap drawing
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
