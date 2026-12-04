@@ -15,21 +15,38 @@ on:
       - ".github/workflows/validate.yml"
       - ".github/scripts/**"
       - ".github/keymap-drawer.yaml"
+  # Every PR, so the required "Config OK" check always reports; see `changes`.
   pull_request:
-    paths:
-      - "config/**"
-      - "modules/**"
-      - "boards/**"
-      - "zephyr/**"
-      - "build.yaml"
-      - ".github/workflows/validate.yml"
-      - ".github/scripts/**"
-      - ".github/keymap-drawer.yaml"
   workflow_dispatch:
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PATTERN: '^(config/|modules/|boards/|zephyr/|build\.yaml$|\.github/(workflows/validate\.yml|scripts/|keymap-drawer\.yaml))'
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE" HEAD | grep -qE "$PATTERN"; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
   kconfig:
     name: Kconfig (${{ matrix.name }})
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     container:
       image: docker.io/zmkfirmware/zmk-build-arm:stable
@@ -98,6 +115,8 @@ jobs:
 
   keymap:
     name: Keymap drawing
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -123,3 +142,17 @@ jobs:
             echo "Parsed OK. Drawing of every layer: artifact **keymap-drawing** (lily58.svg)."
             echo "Legends are the keymap's US keycodes; \`splitkb-status keymap show\` renders AZERTY legends."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Single required check: always reports, even when the jobs above were skipped
+  # because nothing relevant changed (a skipped job counts as passing).
+  result:
+    name: Config OK
+    if: always()
+    needs: [changes, kconfig, keymap]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1;; esac

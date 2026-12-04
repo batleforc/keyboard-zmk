@@ -5,20 +5,42 @@ on:
     paths:
       - "tools/**"
       - ".github/workflows/tools.yml"
+  # Every PR, so the required "Tools OK" check always reports; see `changes`.
   pull_request:
-    paths:
-      - "tools/**"
-      - ".github/workflows/tools.yml"
   workflow_dispatch:
 
-defaults:
-  run:
-    working-directory: tools/splitkb-status
-
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PATTERN: '^(tools/|\.github/workflows/tools\.yml$)'
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE" HEAD | grep -qE "$PATTERN"; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
   check:
     name: fmt, clippy, test
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/splitkb-status
     steps:
       - uses: actions/checkout@v5
       - name: System dependencies
@@ -32,3 +54,17 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+
+  # Single required check: always reports, even when the jobs above were skipped
+  # because nothing relevant changed (a skipped job counts as passing).
+  result:
+    name: Tools OK
+    if: always()
+    needs: [changes, check]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1;; esac
