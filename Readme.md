@@ -1,29 +1,53 @@
-# Keyboard ZMK Firmware
+# WeeboKey – ZMK firmware
 
-- Instal <https://zmk.dev/docs/user-setup>
+ZMK configuration for a wireless **Lily58** (nice!nano v2 + nice!view) named *WeeboKey*.
 
-https://nickcoutsos.github.io/keymap-editor/
+- ZMK version: `v0.3` (latest stable release, see `config/west.yml`)
+- Left half = central (USB / Bluetooth to the host, ZMK Studio enabled)
+- Right half = peripheral
 
-https://fkcaps.com/custom/create/language
+![Layout](image.png)
 
-DSA Profile Keycap
+## Layers
 
-https://github.com/braindefender/KLP-Lame-Keycaps/tree/master
+| Layer | Access | Content |
+| ----- | ------ | ------- |
+| Base  | –                 | QWERTY |
+| Lower | hold left thumb `LOWER`  | Bluetooth profiles, USB/BLE toggle, media, F-keys, symbols |
+| Raise | hold right thumb `RAISE` | numbers, arrows, F-keys, `+ - = [ ] \` |
 
-## layout
+The full layout is documented in the comments of [`config/lily58.keymap`](config/lily58.keymap).
+`config/keys_fr.h` provides French (AZERTY) keycodes (`FR_*`) for keys that differ from US.
 
-https://ergol.org/claviers/compacts/
+## Build & flash
 
-https://github.com/MajykOyster/Aurora-Lily58/blob/main/README.md
+Builds run on GitHub Actions on every push (`.github/workflows/build.yml`, matrix in `build.yaml`).
+With [Task](https://taskfile.dev) and the `gh` CLI:
 
-https://keymapdb.com/?languages=French
+```bash
+task build              # trigger a CI build and wait for it
+task dl-last-firmware   # download the latest successful build into weebokey-firmware/
+task cp-left            # double-tap reset on the left half first
+task cp-right           # double-tap reset on the right half first
+```
 
-https://ergol.org/claviers/compacts/
+If the halves won't pair together anymore, flash `task cp-reset` on **both** halves, then reflash left and right.
+The mount point defaults to `/run/media/$USER/NICENANO` (override with `NICENANO=...`).
 
-https://github.com/MajykOyster/Aurora-Lily58/blob/main/README.md
+## Links
 
-https://keymapdb.com/?languages=French
+- ZMK user setup: <https://zmk.dev/docs/user-setup>
+- ZMK Studio: <https://zmk.studio>
+- Keymap editor: <https://nickcoutsos.github.io/keymap-editor/>
 
-https://bepo.fr/wiki/Accueil
+### Keycaps
 
-![alt text](image.png)
+- <https://fkcaps.com/custom/create/language> (DSA profile)
+- KLP Lame keycaps: <https://github.com/braindefender/KLP-Lame-Keycaps/tree/master>
+
+### Layout inspiration
+
+- <https://ergol.org/claviers/compacts/>
+- <https://bepo.fr/wiki/Accueil>
+- <https://github.com/MajykOyster/Aurora-Lily58/blob/main/README.md>
+- <https://keymapdb.com/?languages=French>
