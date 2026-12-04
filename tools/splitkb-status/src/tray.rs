@@ -75,10 +75,8 @@ impl ksni::Tray for ZmkTray {
             label: format!("{} [{}]{}", d.name, d.address, if d.connected { "" } else { " (disconnected)" }),
             ..Default::default()
         }));
-        let selected = self
-            .configured
-            .and_then(|a| self.devices.iter().position(|d| d.address == a))
-            .map_or(0, |i| i + 1);
+        let selected =
+            self.configured.and_then(|a| self.devices.iter().position(|d| d.address == a)).map_or(0, |i| i + 1);
         items.push(
             SubMenu {
                 label: "Device".into(),
@@ -128,7 +126,7 @@ fn load_icon(png: &[u8]) -> ksni::Icon {
         .into_rgba8();
     let (width, height) = img.dimensions();
     let mut data = img.into_vec();
-    for px in data.chunks_exact_mut(4) {
+    for px in data.as_chunks_mut::<4>().0 {
         px.rotate_right(1); // RGBA -> ARGB
     }
     ksni::Icon { width: width as i32, height: height as i32, data }

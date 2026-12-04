@@ -47,10 +47,7 @@ impl Default for Decoder {
 
 impl Decoder {
     pub fn new() -> Self {
-        Decoder {
-            state: State::Idle,
-            buf: Vec::new(),
-        }
+        Decoder { state: State::Idle, buf: Vec::new() }
     }
 
     /// Feed received bytes, returning every frame payload completed by them.
@@ -101,10 +98,7 @@ mod tests {
 
     #[test]
     fn encode_escapes_special_bytes() {
-        assert_eq!(
-            encode(&[SOF, 0x10, ESC, EOF]),
-            vec![SOF, ESC, SOF, 0x10, ESC, ESC, ESC, EOF, EOF]
-        );
+        assert_eq!(encode(&[SOF, 0x10, ESC, EOF]), vec![SOF, ESC, SOF, 0x10, ESC, ESC, ESC, EOF, EOF]);
     }
 
     #[test]

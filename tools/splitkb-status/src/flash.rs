@@ -68,16 +68,24 @@ pub fn run(cfg: &Config, opts: Options) -> Result<()> {
 
 /// Downloads the firmware artifact of a run into the cache, reusing it if already there.
 fn download(cfg: &Config, run: Option<u64>, branch: Option<&str>) -> Result<PathBuf> {
-    let repo = cfg
-        .firmware_repo
-        .as_deref()
-        .context("set `firmware_repo = \"owner/repo\"` in the config (or use --local)")?;
+    let repo =
+        cfg.firmware_repo.as_deref().context("set `firmware_repo = \"owner/repo\"` in the config (or use --local)")?;
     let run = match run {
         Some(id) => id,
         None => {
             let mut args = vec![
-                "run", "list", "-R", repo, "--workflow", &cfg.firmware_workflow, "--status", "success",
-                "--limit", "1", "--json", "databaseId,displayTitle,headSha,createdAt,headBranch",
+                "run",
+                "list",
+                "-R",
+                repo,
+                "--workflow",
+                &cfg.firmware_workflow,
+                "--status",
+                "success",
+                "--limit",
+                "1",
+                "--json",
+                "databaseId,displayTitle,headSha,createdAt,headBranch",
             ];
             if let Some(b) = branch {
                 args.extend(["--branch", b]);

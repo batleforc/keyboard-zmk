@@ -85,7 +85,7 @@ pub async fn paired_devices(adapter: &Adapter) -> Result<Vec<DeviceEntry>> {
         };
         out.push(DeviceEntry { address: addr, name, connected: dev.is_connected().await.unwrap_or(false) });
     }
-    out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    out.sort_by_key(|a| a.name.to_lowercase());
     Ok(out)
 }
 
