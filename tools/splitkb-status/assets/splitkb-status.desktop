@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=splitkb-status
+Comment=Battery monitor for ZMK split keyboards over BLE
+Exec=splitkb-status
+Icon=splitkb-status
+Categories=Utility;
+X-GNOME-Autostart-enabled=true
