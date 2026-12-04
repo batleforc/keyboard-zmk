@@ -1,3 +1,5 @@
 build:
+  cmake: modules/host_status
+  kconfig: modules/host_status/Kconfig
   settings:
     board_root: .
